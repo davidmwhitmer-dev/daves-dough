@@ -17,7 +17,7 @@ Serve this folder with `python3 -m http.server 8000`, then open http://localhost
 - `dough.js` owns the formulas, units, input validation and elapsed-time schedule.
 - `app.js` handles the calculator, saved settings, checklist, planning and sharing.
 - `preview.js` uses the existing Three.js r128 bundle (MIT) with a Canvas fallback.
-- `dough-sw.js` caches only the calculator files for offline use after an initial online load. Increment the cache version when changing the app. External fonts are optional.
+- `dough-sw.js` caches only the calculator files for offline use after an initial online load. On release, increment the cache version and update matching asset query versions in both index.html and dough-sw.js. External fonts are optional.
 - `tape-cam/` is an independent project.
 
 ## Sauce and freezer nights

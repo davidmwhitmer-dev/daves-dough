@@ -1,0 +1,10 @@
+{
+  "name": "Dave’s Dough",
+  "short_name": "Dave’s Dough",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff8e9",
+  "theme_color": "#fff8e9",
+  "icons": [{"src":"mark.svg","type":"image/svg+xml","sizes":"any"}]
+}

@@ -165,3 +165,34 @@ ol{margin:0;padding-left:24px}li{padding:5px 0 5px 4px}li::marker{font-weight:80
   .ingredient input:checked~*{opacity:1}.ingredient input:checked+span{text-decoration:none}
   .stats{margin:10px 0;padding:10px 0}
 }
+
+.extras{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.extras button{font:800 21px/1.15 var(--type);letter-spacing:-.04em;justify-content:start;text-align:left;padding:18px 14px;gap:12px;border-radius:17px;box-shadow:0 2px 0 var(--green)}
+.extras small{display:block;margin-top:5px;font:500 14px/1.2 "DM Sans",sans-serif;letter-spacing:normal;color:var(--muted)}
+.extras svg{width:30px;height:30px;stroke-width:1.65}
+#sauceBtn{background:#ffe6d8}#sauceBtn svg{color:var(--red)}
+#freezeBtn{background:#e1f1f7}#freezeBtn svg{color:#17607c}
+.extras button:hover{filter:brightness(.98)}
+#content .switch button{min-height:40px;font-size:14px}
+#content .note{font-size:14px;margin:0}
+#content a{color:inherit;text-underline-offset:3px}
+#content .tip{padding:13px 15px;border-radius:14px;background:#e1f1f7}
+#content .sauceTip{background:#ffe6d8}
+#content #warning.past{color:#ac301e}
+#content .timeline b{text-align:right}
+#content .timeline span{max-width:46%}
+#content legend{padding:0}
+#calendarFile{font-weight:700;text-align:center;padding:10px}
+@media(max-width:970px){
+  .extras button{font-size:18px;gap:8px;padding:15px 10px}
+  .extras svg{width:24px;height:24px}
+  .extras small{font-size:12px}
+}
+@media(max-width:790px){
+  .extras{order:4;gap:10px}
+  .extras button{font-size:clamp(16px,4.6vw,21px)}
+}
+@media(max-width:370px){
+  .extras button{flex-direction:column;align-items:start;padding:12px}
+  #content .switch button{font-size:13px}
+}

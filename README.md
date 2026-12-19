@@ -19,3 +19,11 @@ Serve this folder with `python3 -m http.server 8000`, then open http://localhost
 - `preview.js` uses the existing Three.js r128 bundle (MIT) with a Canvas fallback.
 - `dough-sw.js` caches only the calculator files for offline use after an initial online load. Increment the cache version when changing the app. External fonts are optional.
 - `tape-cam/` is an independent project.
+
+## Sauce and freezer nights
+
+The [Dough Guy sauce recipe](https://www.youtube.com/watch?v=RqhzJWs7HsU) uses one can of crushed tomatoes. The [brand’s can](https://www.biancodinapoli.com/our-products) is 28 oz. “My pizzas” estimates a quarter can per 16-inch pizza and scales with pizza area. That serving size is our estimate.
+
+The NY freezer guide adapts [America’s Test Kitchen’s method](https://www.americastestkitchen.com/how-tos/9829-freezing-thin-crust-pizza-dough). Portion before the first 24 hours in the fridge to match the NY workflow. Freeze those balls before the longer fresh ferment. The “From freezer” plan allows a full day to thaw in the refrigerator and up to two hours to relax. Adjust if the center is still frozen. The two-week target is for quality.
+
+Download the .ics file from the planner to import step reminders into a calendar. Saving a plan in the app alone does not set any system alerts. Changing a plan does not update previously imported calendar events.

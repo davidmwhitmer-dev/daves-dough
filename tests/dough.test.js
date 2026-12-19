@@ -62,3 +62,33 @@ test('schedule works backward in elapsed hours',()=>{
     assert.deepEqual(times.map(d=>(bake-d)/3600000),[hrs+4.25,hrs+4,hrs+2,2,1,0]);
   }
 });
+
+const {sauceRecipe,thawSchedule,calendarFile}=require('../dough.js');
+test('one-can sauce recipe and optional half batch',()=>{
+  const st={n:6,z:16};
+  assert.deepEqual(sauceRecipe(st).seasoning,[['Salt','2 tsp'],['Oregano','2 tsp'],['Basil','3 tsp'],['Sugar (optional)','1 tsp']]);
+  assert.equal(weight(sauceRecipe(st).tomatoes,false),'794 g');
+  assert.equal(weight(sauceRecipe(st,0.5).tomatoes,true),'14.0 oz');
+  assert.equal(sauceRecipe(st,0.5).seasoning[2][1],'1.5 tsp');
+});
+test('sauce estimate scales with pizza area and count',()=>{
+  const ref=sauceRecipe({n:6,z:16},'batch');
+  assert.equal(ref.cans,1.5);
+  assert.equal(ref.seasoning[2][1],'4.5 tsp');
+  const small=sauceRecipe({n:3,z:12},'batch');
+  assert.equal(small.perPie/ref.perPie,0.5625);
+  assert.equal(small.tomatoes,small.perPie*3);
+});
+test('frozen plan skips mixing and allows 24 hours in the fridge across DST',()=>{
+  const bake=new Date('2027-03-14T18:00:00-07:00');
+  const times=thawSchedule(bake);
+  assert.deepEqual(times.map(d=>(bake-d)/3600000),[26,2,1,0]);
+  assert.equal(times[1]-times[0],86400000);
+  const file=calendarFile(times,['Move to fridge','Rest','Preheat','Bake']);
+  assert.equal(file.match(/BEGIN:VEVENT/g).length,4);
+  assert.equal(file.match(/BEGIN:VALARM/g).length,4);
+  assert.equal(new Set(file.match(/^UID:.*$/gm)).size,4);
+  assert.ok(file.includes('DTSTART:20270313T230000Z'));
+  assert.ok(file.includes('DTSTART:20270315T010000Z'));
+  assert.ok(file.endsWith('END:VCALENDAR\r\n'));
+});

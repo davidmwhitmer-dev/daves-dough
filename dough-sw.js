@@ -1,6 +1,6 @@
 // Never handle unrelated pages on this origin, including the nested Tape Cam.
 const prefix='daves-dough-shell-';
-const version=prefix+'1';
+const version=prefix+'2';
 const paths=['./','index.html','mark.svg','manifest.webmanifest','dough.js','app.js',
   'preview.js','style.css','vendor/three-r128.min.js'];
 const files=new Set(paths.map(path=>new URL(path,self.registration.scope).href));

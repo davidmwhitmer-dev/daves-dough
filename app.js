@@ -48,11 +48,15 @@ const weigh=(g,d=0)=>weight(g,st.oz,d);
 const describe=row=>weigh(row.grams,row.digits);
 const dateLabel=d=>d.toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const phases=['Start mixing','Cover & rest','Ball & chill','Take dough out','Preheat oven','Bake'];
+const thawPhases=['Move to fridge','Rest thawed dough','Preheat oven','Bake'];
+function frozenPlan(){
+  return !!currentPlan() && planData.frozen===true && st.p===1;
+}
 function currentPlan(){
   if(planData?.key!==signature(st) || !Number.isFinite(planData?.time))return null;
   const bake=new Date(planData.time);
   if(!Number.isFinite(bake.getTime())||![48,72,96,16].includes(planData.hours))return null;
-  return schedule(bake,planData.hours);
+  return planData.frozen===true && st.p===1?thawSchedule(bake):schedule(bake,planData.hours);
 }
 function hours(){return currentPlan()?planData.hours:batch.style.hours}
 function methodSteps(){
@@ -61,6 +65,10 @@ function methodSteps(){
   const chill='Seal each seam and put the balls in lightly oiled, covered containers. Refrigerate for '+hours()+' hours.';
   const warm='Take the dough out about 2 hours before baking. Let it warm up covered until relaxed and easy to stretch.';
   const high='Preheat your stone or steel for about an hour at your oven’s highest suitable pizza setting.';
+  if(frozenPlan())return [
+    ...thawSteps,
+    'Stretch to '+st.z+' inches, add a light layer of sauce and toppings and bake until crisp and browned.'
+  ];
   if(batch.ny)return [
     'Stir the active dry yeast into cold water below 60°F (16°C).',
     'Add bread flour and olive oil. Mix for 2 minutes, then work in sugar and salt on low speed. Mix about 10 minutes more, until smooth.',
@@ -80,11 +88,11 @@ function methodSteps(){
 }
 function instructions(){
   const tsp=batch.rows.filter(r=>r.tsp).map(r=>r.name+' ≈ '+(r.grams/r.tsp).toFixed(2)+' tsp');
-  return 'Method\n'+methodSteps().map((step,i)=>(i+1)+'. '+step).join('\n')+
-    '\n\nApproximate measures • '+tsp.join(' · ')+'. Use a scale for small amounts.'+
+  return (frozenPlan()?'From freezer\n':'Method\n')+methodSteps().map((step,i)=>(i+1)+'. '+step).join('\n')+
+    (frozenPlan()?'':'\n\nApproximate measures • '+tsp.join(' · ')+'. Use a scale for small amounts.')+
     (currentPlan()?'\n\n'+timeText():'');
 }
-function timeText(){return currentPlan().map((d,i)=>phases[i]+' — '+dateLabel(d)).join('\n')}
+function timeText(){return currentPlan().map((d,i)=>(frozenPlan()?thawPhases:phases)[i]+' — '+dateLabel(d)).join('\n')}
 function recipeText(){
   return ['Dave’s Dough • '+label(st),weigh(batch.ball)+' per ball · '+weigh(batch.total)+' total mix','',
     ...batch.rows.map(r=>r.name+' — '+describe(r)+' ('+r.pct+'%)'),'',
@@ -115,7 +123,7 @@ function draw(){
   $('zMinus').disabled=st.z===(ny?10:12);
   $('zPlus').disabled=st.z===20;
   $('title').textContent=style.n;
-  $('summary').textContent=st.n+' × '+st.z+'″'+(ny?' · '+thicknesses[st.t]:'')+' · '+hours()+' hr cold ferment';
+  $('summary').textContent=st.n+' × '+st.z+'″'+(ny?' · '+thicknesses[st.t]:'')+(frozenPlan()?' · From freezer':' · '+hours()+' hr cold ferment');
   $('ball').textContent=weigh(ball);
   $('total').textContent=weigh(total);
   $('water').textContent=style.h+'%';
@@ -132,7 +140,7 @@ function draw(){
   $('extra').hidden=$('source').hidden=!ny;
   $('extra').textContent='The mix includes about '+weigh(total-st.n*ball,1)+' extra for handling. Weights are rounded.';
   const times=currentPlan();
-  $('planCopy').textContent=times?'Bake '+dateLabel(times.at(-1)):'Pick a bake time to see when to start';
+  $('planCopy').textContent=times?(frozenPlan()?'Move to fridge '+dateLabel(times[0]):'Bake '+dateLabel(times.at(-1))):'Pick a bake time to see when to start';
   $('paper').textContent=instructions();
   updateProgress();
   updateSaved();
@@ -183,30 +191,130 @@ $('saved').onclick=function library(){
   });
 };
 $('method').onclick=()=>{
-  openSheet('Make the dough','<p><b>'+label(st)+'</b></p><ol>'+methodSteps().map(x=>'<li>'+x+'</li>').join('')+'</ol><p class="note">'+instructions().split('\n\n')[1]+'</p><button id="toPlan" class="primary">'+icon('calendar')+'Plan pizza night</button>');
-  $('toPlan').onclick=planner;
+  openSheet(frozenPlan()?'From freezer':'Make the dough','<p><b>'+label(st)+'</b></p><ol>'+methodSteps().map(x=>'<li>'+x+'</li>').join('')+'</ol><p class="note">'+(frozenPlan()?timeText().split('\n').join('<br>'):instructions().split('\n\n')[1])+'</p><button id="toPlan" class="primary">'+icon('calendar')+'Plan pizza night</button>');
+  $('toPlan').onclick=()=>planner();
 };
-function planner(){
+const sauceVideo='https://www.youtube.com/watch?v=RqhzJWs7HsU';
+const freezeSource='https://www.americastestkitchen.com/how-tos/9829-freezing-thin-crust-pizza-dough';
+const sauceMethod='Stir the herbs and salt into the tomatoes. Taste before adding sugar. Spread a thin layer on the dough and let the sauce cook on the pizza.';
+function sauceRows(recipe){
+  return [['Crushed tomatoes',weigh(recipe.tomatoes)],...recipe.seasoning];
+}
+function sauceText(recipe){
+  return ['Dough Guy’s no-cook NY sauce',...sauceRows(recipe).map(([name,amount])=>name+' — '+amount),sauceMethod,sauceVideo].join('\n');
+}
+function sauceSheet(){
+  openSheet('NY pizza sauce',
+    '<p>Dough Guy’s no-cook sauce uses one 28 oz can of crushed tomatoes. Choose a batch size or scale to your pizzas.</p>'+
+    '<div class="switch" id="sauceScale" role="group" aria-label="Sauce quantity">'+
+    '<button data-scale="1">1 can</button><button data-scale="0.5">½ can</button><button data-scale="batch">My pizzas</button></div>'+
+    '<div class="timeline" id="sauceLines" aria-live="polite"></div><p class="tip sauceTip" id="portion"></p>'+
+    '<p>'+sauceMethod+'</p><p class="note">Freeze extra sauce in single-pizza portions. Thaw in the fridge alongside your dough.</p>'+
+    '<button class="primary" id="copySauce">'+icon('copy')+'Copy sauce recipe</button>'+
+    '<p class="note"><a href="'+sauceVideo+'" target="_blank" rel="noopener">Dough Guy’s sauce video ↗</a></p>');
+  const buttons=[...$('sauceScale').querySelectorAll('button')];
+  function update(scale){
+    const recipe=sauceRecipe(st,scale);
+    buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.scale===String(scale)));
+    $('sauceLines').innerHTML=sauceRows(recipe).map(([name,qty])=>'<div><span>'+name+'</span><b>'+qty+'</b></div>').join('');
+    const hint='Our estimate is '+weigh(recipe.perPie)+' per '+st.z+'″ pizza.';
+    const cans=Number(recipe.cans.toFixed(2));
+    $('portion').textContent=scale==='batch'?'For '+count(st.n,'pizza')+', use about '+cans+' × 28 oz '+(cans===1?'can':'cans')+'. '+hint:hint+' Adjust to taste.';
+    $('copySauce').onclick=()=>copy(sauceText(recipe));
+  }
+  buttons.forEach(b=>b.onclick=()=>update(b.dataset.scale==='batch'?'batch':Number(b.dataset.scale)));
+  update(1);
+}
+$('sauceBtn').onclick=sauceSheet;
+const freezeSteps=[
+  'Mix and rest as usual. Shape the dough into balls. Chill the ones you want to freeze for 24 hours instead of finishing the full fresh ferment.',
+  'Set the balls apart on parchment, cover loosely and freeze until firm, about 3 hours. Wrap each separately and seal in a freezer bag. Label with the date, weight and size. Aim to use within 2 weeks for best quality.'
+];
+const thawSteps=[
+  'Unwrap only the balls you need. Put each in a lightly oiled, covered container with room to rise. Thaw in the fridge at 40°F (4°C) or colder for 12–24 hours. Allow the full day for a large ball.',
+  'Check the center. If still icy, give it more time in the fridge. Once thawed, leave covered at room temperature until relaxed and easy to stretch, up to 2 hours. Preheat your stone or steel during the last hour.'
+];
+function freezerSheet(){
+  const steps=[...freezeSteps,...thawSteps];
+  openSheet('Freeze & thaw',
+    '<p class="tip"><b>New York dough</b><br>For a 6 PM bake, move a ball to the fridge at 4 PM the day before. Take it out at 4 PM on bake day and preheat at 5 PM.</p>'+
+    '<ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>'+
+    '<button class="primary" id="thawPlan">'+icon('calendar')+(batch.ny?'Plan from freezer':'Switch to NY &amp; plan a thaw')+'</button>'+
+    '<button id="freezeCopy">'+icon('copy')+'Copy freezer guide</button>'+
+    '<p class="note">Adapted for NY dough from <a href="'+freezeSource+'" target="_blank" rel="noopener">America’s Test Kitchen ↗</a>. Timing depends on the dough size and fridge.</p>');
+  $('freezeCopy').onclick=()=>copy(['NY dough • Freeze & thaw',...steps,freezeSource].join('\n\n'));
+  $('thawPlan').onclick=()=>{
+    if(!batch.ny)change({p:1,z:16});
+    planner(true);
+  };
+}
+$('freezeBtn').onclick=freezerSheet;
+let downloadURL;
+function clearCalendar(){
+  if(downloadURL)URL.revokeObjectURL(downloadURL);
+  downloadURL=null;
+}
+sheet.addEventListener('close',clearCalendar);
+function planner(startFrozen=frozenPlan()){
   const options=batch.ny?[48,72,96]:[batch.style.hours];
-  const defaultDate=new Date();
-  defaultDate.setHours(18,0,0,0);
-  while(schedule(defaultDate,hours())[0]<=new Date())defaultDate.setDate(defaultDate.getDate()+1);
-  const target=currentPlan()?.at(-1)??defaultDate;
-  const local=new Date(target.getTime()-target.getTimezoneOffset()*60000).toISOString().slice(0,16);
-  openSheet('Plan pizza night','<p>'+label(st)+'</p><label>Bake time<input type="datetime-local" id="bake" value="'+local+'"></label>'+
-    '<label>Cold ferment<select id="hours" '+(batch.ny?'':'disabled')+'>'+options.map(h=>'<option value="'+h+'" '+(h===hours()?'selected':'')+'>'+h+' hours</option>').join('')+'</select></label>'+
-    '<div class="timeline" id="times"></div><p class="note" id="warning"></p><button class="primary" id="keep">Save bake plan</button>'+(currentPlan()?'<button id="clearPlan">Clear plan</button>':''));
+  let frozen=batch.ny && startFrozen===true;
+  function defaultTime(){
+    const date=new Date();
+    date.setHours(18,0,0,0);
+    while((frozen?thawSchedule(date):schedule(date,hours()))[0]<=new Date())date.setDate(date.getDate()+1);
+    return date;
+  }
+  const local=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  const suggested=()=>local(currentPlan()&&frozen===frozenPlan()?currentPlan().at(-1):defaultTime());
+  openSheet('Plan pizza night','<p>'+label(st)+'</p>'+
+    (batch.ny?'<div class="switch" role="group" aria-label="Starting point"><button id="fresh">Fresh dough</button><button id="frozen">From freezer</button></div>':'')+
+    '<label>Bake time<input type="datetime-local" id="bake" value="'+suggested()+'"></label>'+
+    '<label id="ferment">Cold ferment<select id="hours" '+(batch.ny?'':'disabled')+'>'+options.map(h=>'<option value="'+h+'" '+(h===hours()?'selected':'')+'>'+h+' hours</option>').join('')+'</select></label>'+
+    '<p class="tip note" id="thawNote">For dough frozen after a 24-hour chill. Thaw covered in the fridge for a full day, then allow up to 2 hours to relax before stretching.</p>'+
+    '<div class="timeline" id="times" aria-live="polite"></div><p class="note" id="warning"></p>'+
+    '<button class="primary" id="keep">Save bake plan</button>'+
+    '<a id="calendarFile" download="pizza-night.ics">Download calendar reminders (.ics)</a>'+
+    (currentPlan()?'<button id="clearPlan">Clear plan</button>':''));
+  $('hours').value=String(hours());
+  let edited=false;
   function refresh(){
     const date=new Date($('bake').value), valid=Number.isFinite(date.getTime());
+    const times=frozen?thawSchedule(date):schedule(date,+$('hours').value);
+    const steps=frozen?thawPhases:phases;
+    $('ferment').hidden=frozen;
+    $('thawNote').hidden=!frozen;
+    if(batch.ny){
+      $('fresh').setAttribute('aria-pressed',!frozen);
+      $('frozen').setAttribute('aria-pressed',frozen);
+    }
+    const past=valid && times[0]<new Date();
     $('keep').disabled=!valid;
-    const times=schedule(date,+$('hours').value);
-    $('times').innerHTML=valid?times.map((d,i)=>'<div><span>'+phases[i]+'</span><b>'+dateLabel(d)+'</b></div>').join(''):'';
-    $('warning').textContent=!valid?'Choose a valid local time.':times[0]<new Date()?'The start time has passed. If you haven’t mixed yet, choose a later bake time.':'Times are local estimates. Saving replaces your previous plan on this device.';
+    $('times').innerHTML=valid?times.map((d,i)=>'<div><span>'+steps[i]+'</span><b>'+dateLabel(d)+'</b></div>').join(''):'';
+    $('warning').className='note'+(past?' past':'');
+    $('warning').textContent=!valid?'Choose a valid local time.':past?
+      (frozen?'The planned thaw time has passed. If your dough is still frozen, pick a later bake time.':'The start time has passed. If you haven’t mixed yet, choose a later bake time.'):
+      'Local times. Saving replaces your previous plan on this device. Import the calendar file separately for reminders.';
+    clearCalendar();
+    $('calendarFile').hidden=!valid;
+    if(valid){
+      downloadURL=URL.createObjectURL(new Blob([calendarFile(times,steps)],{type:'text/calendar;charset=utf-8'}));
+      $('calendarFile').href=downloadURL;
+    }
   }
-  $('bake').oninput=$('hours').onchange=refresh;
+  if(batch.ny){
+    const switchMode=mode=>{
+      frozen=mode;
+      if(!edited)$('bake').value=suggested();
+      refresh();
+    };
+    $('fresh').onclick=()=>switchMode(false);
+    $('frozen').onclick=()=>switchMode(true);
+  }
+  $('bake').oninput=()=>{edited=true;refresh()};
+  $('hours').onchange=refresh;
   refresh();
   $('keep').onclick=()=>{
-    planData={key:signature(st),hours:+$('hours').value,time:new Date($('bake').value).getTime()};
+    planData={key:signature(st),frozen,hours:+$('hours').value,time:new Date($('bake').value).getTime()};
     const ok=write('daves.plan',planData);
     const saved=getSaved();
     if(ok&&!saved.some(s=>signature(s)===signature(st)))write(savedKey,[st,...saved]);
@@ -214,7 +322,7 @@ function planner(){
   };
   if($('clearPlan'))$('clearPlan').onclick=()=>{planData=null;write('daves.plan',null);sheet.close();draw()};
 }
-$('plan').onclick=planner;
+$('plan').onclick=()=>planner();
 async function copy(text){
   try {await navigator.clipboard.writeText(text);sheet.close();notify('Copied to clipboard')}
   catch {

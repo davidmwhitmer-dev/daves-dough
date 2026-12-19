@@ -87,7 +87,7 @@ function render(now){
     var a=Math.max(0,(R-cw)/R),b=(R-cw*.5)/R;
     g.addColorStop(0,sh(c,.85));g.addColorStop(a,sh(c,.8));g.addColorStop(b,sh(c,1.12));g.addColorStop(1,sh(c,.8));
     ctx.fillStyle=g;ctx.beginPath();for(var j=0;j<=96;j++){var tj=6.2832*j/96,rj=rb(tj-spin);ctx.lineTo(rj*Math.cos(tj),rj*Math.sin(tj))}ctx.closePath();ctx.fill();ctx.strokeStyle=sh(c,.62);ctx.lineWidth=1.4;ctx.stroke();
-    ctx.lineCap='round';ctx.lineWidth=Math.max(1.5,cw*.32);ctx.strokeStyle='rgba(255,243,205,.42)';ctx.beginPath();ctx.arc(0,0,R-cw*.5,Math.PI*.98,Math.PI*1.62);ctx.stroke();ctx.strokeStyle='rgba(70,28,6,.28)';ctx.beginPath();ctx.arc(0,0,R-cw*.45,Math.PI*.05,Math.PI*.62);ctx.stroke();ctx.lineCap='butt';
+    ctx.lineCap='round';ctx.lineWidth=Math.max(1.5,cw*.32);ctx.strokeStyle='rgba(70,28,6,.28)';ctx.beginPath();ctx.arc(0,0,R-cw*.45,Math.PI*.05,Math.PI*.62);ctx.stroke();ctx.lineCap='butt';
     var ic=V.ic,g2=ctx.createRadialGradient(-rin*.35,-rin*.35,0,0,0,rin);g2.addColorStop(0,sh(ic,1.15));g2.addColorStop(.6,sh(ic,1));g2.addColorStop(1,sh(ic,.85));
     ctx.fillStyle=g2;ctx.beginPath();ctx.arc(0,0,rin,0,6.2832);ctx.fill();ctx.strokeStyle=sh(c,.65);ctx.lineWidth=1.2;ctx.stroke();
     if(V.fry>.02){ctx.strokeStyle='rgba(176,98,24,'+(.8*V.fry)+')';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,rin-3,0,6.2832);ctx.stroke()}
@@ -108,8 +108,6 @@ function render(now){
       ctx.fillStyle='#5f8f2f';ctx.strokeStyle='#3f6a1f';ctx.lineWidth=.8/r;
       [[-6,-3,-.5],[6,-3,.5]].forEach(function(l){ctx.beginPath();ctx.ellipse(l[0],l[1],7,3.4,l[2],0,6.2832);ctx.fillStyle='#5f8f2f';ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(l[0]-1,l[1]-1,4,1.3,l[2],0,6.2832);ctx.fillStyle='rgba(190,230,120,.5)';ctx.fill()});ctx.restore()}
   });
-  // sheen
-  plane(cx,cyp,K,function(){var g=ctx.createRadialGradient(-R*.4,-R*.45,0,-R*.4,-R*.45,R*1.1);g.addColorStop(0,'rgba(255,255,255,.2)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R,0,6.2832);ctx.fill()});
   measure(2*R/300);
 }
 /* ---------- real 3D with Three.js. Falls back to the 2D renderer above if WebGL or the library is unavailable. ---------- */
@@ -145,7 +143,7 @@ function initGL(){
     for(var i=0;i<44;i++){var sp=new THREE.Mesh(sg,G.mSpot);sp.visible=false;G.grp.add(sp);G.spots.push(sp)}
     G.gp=new THREE.LatheGeometry([v2(0,0),v2(.9,0),v2(.9,.05),v2(.86,.1),v2(.7,.035),v2(0,.03)],28);G.gh=new THREE.CircleGeometry(.2,12).rotateX(-Math.PI/2);
     G.gm=new THREE.SphereGeometry(1,20,12);G.gl=new THREE.SphereGeometry(1,12,8);
-    G.shine=new THREE.Mesh(new THREE.BufferGeometry(),G.mH);G.sc.add(G.shine);G.key='';
+    G.key='';
     return true;
   }catch(e){if(window.console)console.warn('3D unavailable, using 2D',e);return false}
 }
@@ -157,7 +155,6 @@ function buildGeos(){
   for(a=1;a<=12;a++){var an=Math.PI*a/12;pts.push(v2(cc+(cwI/2)*Math.cos(an),hc*Math.sin(an)))}
   var g=new THREE.LatheGeometry(pts,96);perturb(g,styles[st.p].k==='nap'?.016:.007);swap(G.crust,g);
   var rin=Rn-cwI*.9,ip=[];
-  G.shine.geometry.dispose();G.shine.geometry=new THREE.TorusGeometry(Rn-cwI*.5,Math.max(.04,cwI*.1),4,18,Math.PI*.42).rotateZ(-Math.PI*.75-Math.PI*.21).rotateX(-Math.PI/2);G.shine.position.y=hc*.99+Math.max(.03,cwI*.05);
   for(a=0;a<=16;a++){var f=a/16;ip.push(v2(rin*f,.03+.045*(1-f*f)))}
   ip.push(v2(rin,-.05));ip.reverse();swap(G.inner,new THREE.LatheGeometry(ip,72));
   G.pan.visible=pan>.02;G.pan.ol.visible=pan>.02;G.crust.ol.scale.set(1+.24/Rn,1.45,1+.24/Rn);G.pan.ol.scale.set(1+.24/(Rn+.7),1.15,1+.24/(Rn+.7));
